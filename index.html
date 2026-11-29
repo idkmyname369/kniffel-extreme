@@ -66,6 +66,15 @@ html,body{touch-action:manipulation}
 .frname{text-align:left;min-height:34px;display:flex;align-items:center}.frname:disabled{opacity:.55}.frstate.here{color:var(--sec)}.frstate{flex:none;font-size:14px;color:var(--blue)}.frstate.ok{color:#30d158}
 .intro.joincover{background:rgba(18,18,20,.97);z-index:400}.jcbox{display:flex;flex-direction:column;align-items:center;gap:18px}.jct{font-size:17px;font-weight:600}.jcspin{width:42px;height:42px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:#ffcf6a;animation:jcs .8s linear infinite}@keyframes jcs{to{transform:rotate(360deg)}}.jccancel{color:var(--sec);font-size:15px;margin-top:10px}
 .rxbtn{position:absolute;right:6px;top:-54px;width:44px;height:44px;border-radius:50%;font-size:24px;background:var(--card2);box-shadow:0 4px 14px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06)}.rxbtn.rxfixed{position:fixed;top:auto;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:20}.dicebox.locked>.rxbtn{opacity:1;filter:none;pointer-events:auto}
+.cbadge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#ff453a;color:#fff;font-size:11px;font-weight:700;font-style:normal;display:flex;align-items:center;justify-content:center}
+.chatbtn{font-size:22px}
+.chatlist{max-height:52vh;min-height:120px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px 10px;-webkit-overflow-scrolling:touch}
+.cmsg{max-width:80%;align-self:flex-start}.cmsg.me{align-self:flex-end}
+.cmsg .cn{font-size:12px;font-weight:600;margin:0 0 2px 10px}
+.cmsg .cb{background:var(--card2);padding:8px 12px;border-radius:16px;font-size:15.5px;line-height:1.3;word-wrap:break-word;white-space:pre-wrap}
+.cmsg.me .cb{background:#0a84ff;color:#fff}
+.cempty{color:var(--sec);text-align:center;padding:30px 0;font-size:14px}
+.chatin{display:flex;gap:8px;align-items:center;margin-top:6px}.chatin input{flex:1;min-width:0;height:44px;border-radius:22px;border:0;padding:0 16px;background:var(--card2);color:var(--text);font:inherit;font-size:16px}.chatin .btn{width:auto;padding:0 18px;height:44px;flex:none}
 .rxbar small{display:block;font-size:9.5px;font-weight:600;color:var(--sec);margin-top:-2px;line-height:1}.rxbar button{display:flex;flex-direction:column;align-items:center;justify-content:center}
 .rxburst{position:fixed;right:14px;bottom:120px;width:0;height:0;z-index:260;pointer-events:none}.rxburst span{position:absolute;right:-14px;bottom:-14px;line-height:1;opacity:0;animation-name:rxsp;animation-timing-function:cubic-bezier(.15,.7,.3,1);animation-fill-mode:both;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
 @keyframes rxsp{0%{opacity:0;transform:translate(0,0) scale(.3) rotate(0)}12%{opacity:1;transform:translate(calc(var(--dx)*.15),calc(var(--dy)*.15)) scale(1.05)}60%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.85) rotate(var(--r))}}
@@ -873,7 +882,7 @@ function _applyPick(kind,key){const t=S.turn,me=S.players[S.cur];if(kind==='reve
 
 /* ---------- Verdeckte Effekte ---------- */
 const SLOT_SYM=['+25','×2','×3'];
-const FREE_ACT=new Set(['pickcol','setcol','cardinfo','viewp','board','menu','close','home','ddtoggle','askdel','del','new','open','mpnew','mpjoinview','mpcreate','mpjoin','mpstart','mpleave','mpcopy','cards','sound','undo','mprematch','fold','botresetview','botreset','potlog','pnsave','musictog','digtog','profile','authview','authmode','authgo','authreset','authprov','logout','logoutok','acctdel','acctdelok','resetask','resetok','reauthgo','rxopen','rxsend','rxtog','askleave','leave','mpwa','mpshare','frfav','frinv','frdel','intro','stats','pushtog','pushtest']);
+const FREE_ACT=new Set(['pickcol','setcol','cardinfo','viewp','board','menu','close','home','ddtoggle','askdel','del','new','open','mpnew','mpjoinview','mpcreate','mpjoin','mpstart','mpleave','mpcopy','cards','sound','undo','mprematch','fold','botresetview','botreset','potlog','pnsave','musictog','digtog','profile','authview','authmode','authgo','authreset','authprov','logout','logoutok','acctdel','acctdelok','resetask','resetok','reauthgo','rxopen','rxsend','chatopen','chatsend','rxtog','askleave','leave','mpwa','mpshare','frfav','frinv','frdel','intro','stats','pushtog','pushtest']);
 function spinSlots(m){if(m.spinning)return;m.spinning=true;const btn=document.getElementById('spinbtn');if(btn){btn.disabled=true;btn.textContent='Die Walzen drehen sich …'}
  const reels=[0,1,2].map(()=>rnd(SLOT_SYM));let v=m.amount;const steps=['Start: '+v];
  reels.forEach((res,i)=>{const strip=document.getElementById('strip'+i),win=document.getElementById('reel'+i);if(!strip||!win)return;const H=win.clientHeight;const n=26+i*10;let html='<div>'+strip.textContent+'</div>';for(let k=1;k<n;k++)html+='<div>'+SLOT_SYM[(k+i)%3]+'</div>';html+='<div>'+res+'</div>';strip.style.transition='none';strip.style.transform='translateY(0)';strip.innerHTML=html;void strip.offsetHeight;
@@ -1015,7 +1024,7 @@ function mpLeave(){if(MP&&MP.unsub){try{MP.unsub()}catch(e){}}MP=null}
 function mpSubscribe(code){mpLeave();const ref=DB.doc('mp/'+code);const m={code,ref,busy:false,dirty:false,tm:null,lobby:null,warned:false};MP=m;
  m.unsub=ref.onSnapshot(snap=>{if(MP!==m)return;
   if(!snap.exists){m.lobby=null;if(!S&&view==='lobby'&&!snap.metadata.fromCache){toast('Dieses Spiel gibt es nicht mehr');view='home';mpLeave();render()}return}
-  const d=snap.data();m.lobby=d;{const dg=JSON.stringify(d&&d.dig||{});if(m.digS!=null&&m.digS!==dg&&S){m.digS=dg;setTimeout(()=>{if(MP===m&&S){render();if(ui.modal&&ui.modal.type==='menu')renderModal()}},0)}m.digS=dg}rxCheck(d);if(d&&d.status&&d.status!=='lobby')frRecord(d.seats);
+  const d=snap.data();m.lobby=d;{const dg=JSON.stringify(d&&d.dig||{});if(m.digS!=null&&m.digS!==dg&&S){m.digS=dg;setTimeout(()=>{if(MP===m&&S){render();if(ui.modal&&ui.modal.type==='menu')renderModal()}},0)}m.digS=dg}rxCheck(d);chatCheck(d);if(d&&d.status&&d.status!=='lobby')frRecord(d.seats);
   presUpdate(d);
   if(d.next&&d.next!==m.code){const nc=d.next;if(d.nextWhy==='del'){const oid='mp-'+m.code;delete GAMES[oid];persistLocal();remoteDelete(oid);toast('Der Gastgeber hat das Spiel gelöscht – zurück in der Lobby');ui.modal=null;renderModal();view='lobby'}else toast('Revanche gestartet!');ui.seenReveal=0;ui.seenFx=0;S=null;mpSubscribe(nc);return}
   if(d.status==='lobby'){if(!S){view='lobby';render()}return}
@@ -1045,14 +1054,28 @@ function turnPush(){if(!S||!S.online||S.screen!=='game')return;const q=S.players
  setTimeout(()=>{const cu=S&&S.online&&S.players[S.cur];if(!cu||cu.uid!==q.uid)return;if(isOnlineUid(q.uid))return;const me=(S.players.find(x=>x.uid===UID)||{}).name||'';pushNotify(q.uid,me,'turn',S.online.code)},1500)}
 /* Emoji-Reaktionen */
 const RX_E=['👋','✌️','😂','🔥','😱','😭','👏','😎','🍀','💀','🥳','😤','🤯','🙏','🤞','😴'];const RX_L={'👋':'Hallo','✌️':'Tschüss'};
+function sideBtns(inBox){const u=ui.chatUnread||0,rx=rxOn();const cb='<button class="rxbtn chatbtn'+(inBox?'':' rxfixed')+'" data-a="chatopen" aria-label="Chat" style="'+(inBox?'top:'+(rx?-106:-54)+'px':'bottom:calc(env(safe-area-inset-bottom) + '+(rx?70:18)+'px)')+'">💬'+(u?'<i class="cbadge">'+(u>9?'9+':u)+'</i>':'')+'</button>';return cb+(rx?'<button class="rxbtn'+(inBox?'':' rxfixed')+'" data-a="rxopen" aria-label="Reaktion">😀</button>':'')}
+function chatCheck(d){const c=(d&&d.chat)||{};const L=Object.entries(c).map(([k,v])=>Object.assign({k},v)).filter(x=>x&&x.t&&x.m).sort((a,b)=>a.t-b.t);ui.chat=L;const last=L.length?L[L.length-1].t:0;
+ if(ui.chatSeen==null||ui.chatCode!==(MP&&MP.code)){ui.chatCode=MP&&MP.code;ui.chatSeen=last;ui.chatUnread=0;return}
+ const nw=L.filter(x=>x.t>ui.chatSeen&&x.uid!==UID);ui.chatSeen=Math.max(ui.chatSeen,last);
+ const open=ui.modal&&ui.modal.type==='chat';if(open)chatPaint();
+ if(nw.length&&!open){ui.chatUnread=(ui.chatUnread||0)+nw.length;const x=nw[nw.length-1];toast('💬 '+x.n+': '+String(x.m).slice(0,80));try{sfx.ping()}catch(e){}chatBadge()}}
+function chatBadge(){const u=ui.chatUnread||0;document.querySelectorAll('.chatbtn').forEach(b=>{let i=b.querySelector('.cbadge');if(!u){if(i)i.remove();return}if(!i){i=document.createElement('i');i.className='cbadge';b.appendChild(i)}i.textContent=u>9?'9+':u})}
+function chatList(){const L=ui.chat||[];if(!L.length)return'<div class="cempty">Noch keine Nachrichten. Schreib als Erster etwas!</div>';
+ return L.map(x=>{const me=x.uid===UID,qi=S?S.players.findIndex(q=>q.uid===x.uid):-1,col=qi>=0?(pcolI(qi).l||pcolI(qi).c):'#9ab';return'<div class="cmsg'+(me?' me':'')+'">'+(me?'':'<div class="cn" style="color:'+col+'">'+esc(x.n||'')+'</div>')+'<div class="cb">'+esc(x.m)+'</div></div>'}).join('')}
+function chatPaint(){const el=document.querySelector('.chatlist');if(!el)return;const atB=el.scrollHeight-el.scrollTop-el.clientHeight<60;el.innerHTML=chatList();if(atB)el.scrollTop=el.scrollHeight}
+async function chatSend(){const inp=document.getElementById('chatin');if(!inp)return;const m=inp.value.trim().slice(0,200);if(!m||!RDB||!MP)return;inp.value='';
+ const me=(S&&S.players.find(q=>q.uid===UID)||{}).name||setup.myName||'';
+ try{await RDB.ref('mp/'+MP.code+'/chat').push({uid:UID,n:String(me).slice(0,20),t:Date.now(),m});const L=ui.chat||[];if(L.length>60){const upd={};L.slice(0,L.length-60).forEach(x=>upd[x.k]=null);RDB.ref('mp/'+MP.code+'/chat').update(upd).catch(()=>{})}}catch(e){toast('Nachricht konnte nicht gesendet werden');inp.value=m}}
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='chatin'){e.preventDefault();chatSend()}});
 function rxOn(){try{return localStorage.getItem('kx-rx')!=='0'}catch(e){return true}}
 function rxBar(){let el=document.querySelector('.rxbar');if(el){el.remove();return}el=document.createElement('div');el.className='rxbar';el.innerHTML=RX_E.map(e=>'<button data-a="rxsend" data-e="'+e+'">'+e+(RX_L[e]?'<small>'+RX_L[e]+'</small>':'')+'</button>').join('');document.body.appendChild(el);
- const b=document.querySelector('.rxbtn');if(b){const r=b.getBoundingClientRect();el.style.top='auto';el.style.bottom=(innerHeight-r.top+8)+'px'}requestAnimationFrame(()=>el.classList.add('in'));
+ const b=document.querySelector('.rxbtn:not(.chatbtn)');if(b){const r=b.getBoundingClientRect();el.style.top='auto';el.style.bottom=(innerHeight-r.top+8)+'px'}requestAnimationFrame(()=>el.classList.add('in'));
  setTimeout(()=>document.addEventListener('click',function c(e){if(!e.target.closest('.rxbar,.rxbtn')){el.remove()}document.removeEventListener('click',c,true)},true),0)}
 async function rxSend(e){const el=document.querySelector('.rxbar');if(el)el.remove();if(!rxOn()||!MP||!MP.ref||!RX_E.includes(e))return;const now=Date.now();if(now-(ui.rxLast||0)<1500){toast('Kurz warten …');return}ui.rxLast=now;
  const me=(S&&S.players.find(q=>q.uid===UID)||{}).name||setup.myName||'';rxShow(e,me);ui.rxSeen=now;try{await MP.ref.update({rx:{seq:now,uid:UID,e,n:String(me).slice(0,20)}})}catch(err){}}
 function rxCheck(d){const x=d&&d.rx;if(ui.rxSeen==null){ui.rxSeen=x&&x.seq||0;return}if(!x||!x.seq||x.seq<=ui.rxSeen)return;ui.rxSeen=x.seq;if(x.uid===UID||!rxOn()||Date.now()-x.seq>15000||!RX_E.includes(x.e))return;rxShow(x.e,x.n)}
-function rxShow(e,n){const box=document.createElement('div');box.className='rxburst';const btn=document.querySelector('.rxbtn');if(btn){const r=btn.getBoundingClientRect();box.style.right=Math.max(4,innerWidth-r.right-6)+'px';box.style.bottom=Math.max(10,innerHeight-r.bottom+4)+'px'}
+function rxShow(e,n){const box=document.createElement('div');box.className='rxburst';const btn=document.querySelector('.rxbtn:not(.chatbtn)');if(btn){const r=btn.getBoundingClientRect();box.style.right=Math.max(4,innerWidth-r.right-6)+'px';box.style.bottom=Math.max(10,innerHeight-r.bottom+4)+'px'}
  let h='';for(let i=0;i<11;i++){const ang=(100+Math.random()*70)*Math.PI/180,dist=60+Math.random()*90,dx=Math.cos(ang)*dist,dy=-Math.sin(ang)*dist-20,sz=26+Math.random()*20,del=Math.random()*.45,dur=1.1+Math.random()*.7,rot=(Math.random()-.5)*70;
   h+='<span style="--dx:'+dx.toFixed(0)+'px;--dy:'+dy.toFixed(0)+'px;--r:'+rot.toFixed(0)+'deg;font-size:'+sz.toFixed(0)+'px;animation-delay:'+del.toFixed(2)+'s;animation-duration:'+dur.toFixed(2)+'s">'+e+'</span>'}
  box.innerHTML=h+(n?'<div class="rxn">'+esc(n)+(RX_L[e]?' sagt '+RX_L[e]:'')+'</div>':'');document.body.appendChild(box);setTimeout(()=>box.remove(),2700)}
@@ -1152,7 +1175,7 @@ function gameHTML(){const p=S.players[S.cur],t=S.turn,ev=evOf(t),dig=isDig();con
   h+='<div class="lockbox"><div class="lk-k">'+Y('Diese Runde musst du werfen')+'</div><div class="lk-t">'+c.name+'</div><div class="lk-h">'+c.hint+'</div>'+st+'</div>'}
  let diceH='';const __h0=h.length;
  if(dig){const left=t.max-t.rolls;
-  h+='<div class="dicebox '+(lock?'locked':'')+'">'+(S.online&&rxOn()?'<button class="rxbtn" data-a="rxopen" aria-label="Reaktion">😀</button>':'');
+  h+='<div class="dicebox '+(lock?'locked':'')+'">'+(S.online?sideBtns(true):'');
   if(t.startPick){h+='<div class="hint" style="margin:0 0 12px;color:var(--text)">Startvorteil: Welche Zahl soll dein fester Würfel zeigen?</div><div class="dice" style="margin-bottom:6px">'+[1,2,3,4,5,6].map(v=>'<button class="die" data-a="startv" data-v="'+v+'">'+pips(v)+'</button>').join('')+'</div></div>'}
   else{
    h+='<div class="dice">'+t.dice.map((v,i)=>{const jk=t.tool==='joker'&&(t.jokerDice.includes(i)||t.jokerDice.length<t.jokerN),tl=(t.tool==='mirror'||t.tool==='reroll');
@@ -1178,7 +1201,7 @@ function gameHTML(){const p=S.players[S.cur],t=S.turn,ev=evOf(t),dig=isDig();con
    h+=sheetHTML(S.players[mi],mi===S.cur?t:null,oi);}
  if(S.log&&S.log.length){h+='<div class="block"><div class="gtitle">Letzte Aktivitäten</div><div class="group">'+S.log.slice(-3).reverse().map(l=>'<div class="cell"><div class="grow"><div class="ct" style="font-size:15px">'+esc(l.who)+' · '+esc(l.cat)+' = <b class="'+(l.val<0?'negv':'')+'">'+fmtN(l.val)+'</b>'+(l.kb?' <span class="tag kbt">+'+l.kb+'</span>':'')+'</div><div class="cs">'+(l.ev?esc(l.ev):'Keine Karte')+(l.bet?' · Einsatz '+l.bet:'')+(l.res?' · '+esc(l.res):'')+'</div></div></div>').join('')+'</div></div>'}
  h+=diceH;
- if(S.online&&rxOn()&&!dig)h+='<button class="rxbtn rxfixed" data-a="rxopen" aria-label="Reaktion">😀</button>';
+ if(S.online&&!dig)h+=sideBtns();
  return h}
 
 function isMeIdx(i){const q=S.players[i];if(!q)return false;if(S.online)return q.uid===UID;return !q.bot&&S.players.filter(z=>!z.bot).length===1}
@@ -1246,6 +1269,7 @@ function endHTML(){const r=S.players.map(p=>({p,t:totals(p)})).sort((a,b)=>b.t.t
  h+=chartHTML();
  if(S.online)h+=(S.online.host===UID?'<div class="block"><button class="btn" data-a="mprematch">Revanche mit allen starten</button></div>':'<div class="gfoot" style="text-align:center;margin-bottom:14px">Der Gastgeber kann eine Revanche starten – ihr landet dann automatisch im neuen Spiel.</div>');
  h+='<div class="btnrow" style="margin-bottom:10px">'+(S.online?'':'<button class="btn" data-a="again">Revanche</button>')+'<button class="btn gray" data-a="board">Tabelle</button></div><button class="btn gray" data-a="home">Zur Übersicht</button>';
+ if(S.online)h+=sideBtns();
  return h}
 
 function boardHTML(){const ps=S.players,fin=S.screen==='end'||canPeek();const cell=(p,c)=>{const e=p.sc[c.id];return e?(e.tag==='✕'&&e.final===0?'—':(e.final<0?'<span class="negv">'+fmtN(e.final)+'</span>':e.final)):'<span style="color:var(--ter)">·</span>'};
@@ -1268,6 +1292,7 @@ function effectLines(p,t,raw,rolls,id,ctx){const ev=evOf(t),b=baseFinal(p,t,raw,
  return{b,kb,html:(b.parts.length&&raw?'<div style="margin-top:2px">Effekte: '+b.parts.join(' · ')+'</div>':'')+(kb?'<div class="note kbline">'+(kb===75?'Kniffel Extreme':'Kniffel')+' erkannt: '+kbLabel(kb)+'</div>':'')+(ev&&ev.after?'<div class="note">Danach wird deine verdeckte Karte aufgedeckt.</div>':'')}}
 
 function modalHTML(){const m=ui.modal;
+ if(m.type==='chat')return'<div class="grab"></div><h2>Chat</h2><div class="chatlist">'+chatList()+'</div><div class="chatin"><input id="chatin" type="text" maxlength="200" placeholder="Nachricht …" autocomplete="off" enterkeyhint="send"><button class="btn" data-a="chatsend">Senden</button></div>';
  if(m.type==='board')return boardHTML();
  if(m.type==='info')return'<div class="grab"></div><h2>'+esc(m.title)+'</h2><p class="muted">'+esc(m.text)+'</p><button class="btn gray" data-a="close">OK</button>';
  if(m.type==='reauth')return'<div class="grab"></div><h2>Passwort bestätigen</h2><p class="muted">Aus Sicherheitsgründen musst du vor dem Löschen kurz dein Passwort eingeben.</p><div class="group" style="margin-bottom:12px"><div class="cell"><input type="password" data-rp="1" autocomplete="current-password" placeholder="Passwort"></div></div>'+(m.err?'<p class="muted" style="color:var(--red)">'+esc(m.err)+'</p>':'')+'<div class="btnrow"><button class="btn gray" data-a="close">Abbrechen</button><button class="btn red" data-a="reauthgo">Konto löschen</button></div>';
@@ -1465,6 +1490,8 @@ document.addEventListener('click',e=>{ui.lastAct=Date.now();if(e.target.dataset&
   case'reauthgo':reauthEmail();break;
   case'rxtog':{const on=!rxOn();try{localStorage.setItem('kx-rx',on?'1':'0')}catch(err){}toast(on?'Emoji-Reaktionen an':'Emoji-Reaktionen aus – du empfängst und sendest keine mehr');render();break}
   case'rxopen':rxBar();break;
+  case'chatopen':{ui.chatUnread=0;chatBadge();ui.modal={type:'chat'};renderModal();setTimeout(()=>{const el=document.querySelector('.chatlist');if(el)el.scrollTop=el.scrollHeight},30);break}
+  case'chatsend':chatSend();break;
   case'rxsend':rxSend(b.dataset.e);break;
   case'pushtest':pushTest();break;
   case'fremddone':{const t=S.turn;t.fremdDone=true;save();render();break}
