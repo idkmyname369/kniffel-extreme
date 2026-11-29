@@ -743,7 +743,7 @@ function potWhy(){const t=S.turn,ev=t&&t.ev&&EV[t.ev];if(t&&t.bet&&!ev)return'We
 function potAdd(i,v,why){if(!(v>0))return;const q=S.players[i];S.potLog=(S.potLog||[]).concat([{n:q?q.name:'?',c:q&&q.color!=null?q.color:null,v:Math.round(v),w:why||potWhy()}]).slice(-40)}
 function potCharge(ps,transfer,scorer,expect){if(!S.potOn)return 0;let lo=0,ga=0;const L=[];S.players.forEach((q,i)=>{const b=ps[i]+(i===scorer?expect:0),a=pV(q);if(a<b){lo+=b-a;L.push([i,b-a])}else ga+=a-b});const n=Math.round(transfer?Math.max(0,lo-ga):lo);
  if(n>0){S.pot=(S.pot||0)+n;if(transfer||Math.round(lo)!==n){const tot=L.reduce((x,y)=>x+y[1],0)||1;L.forEach(([i,v])=>potAdd(i,v*n/tot))}else L.forEach(([i,v])=>potAdd(i,v))}return n}
-function permStealW(){const h=S.perm,me=S.cur;if(h==null||!S.players[h])return 0;const T=S.permT||{},n=S.players.length,left=CATS.length-(CATS.length-openCats(S.players[me]).length);const d=(T[h]||0)-(T[me]||0);return Math.max(.6,Math.min(50,8+d*5+(left<6?2:0)))}
+function permStealW(){const h=S.perm,me=S.cur;if(h==null||!S.players[h])return 0;const T=S.permT||{},n=S.players.length,left=CATS.length-(CATS.length-openCats(S.players[me]).length);const d=(T[h]||0)-(T[me]||0);return Math.max(.6,Math.min(25,3+d*3+(left<6?2:0)))}
 const CARD_W={perm:6,topf:1,aon:0.6,krain:0.6,crown:0.6,bet:3,retry:4.5,shield:2,b100x2:2,swap:2,sacrifice:2,block:1.15};
 function cw(id){if(id==='permsteal')return permStealW();return id==='topf'?Math.min(POT_WMAX,Math.max(POT_W0,(S.pot||0)/POT_DIV)):(CARD_W[id]||1)}
 const XTRA=['permsteal','bomb','happy','leak'];
