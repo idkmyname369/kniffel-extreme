@@ -1051,7 +1051,7 @@ function japply(o,ops){for(const op of ops){const p=op[0];if(!p.length){o=op[1];
 function mpState(d){if(!d||typeof d.json!=='string')return null;let st;try{st=JSON.parse(d.json)}catch(e){return null}
  const dl=d.dl;if(dl&&typeof dl==='object'){const L={};for(const k in dl){try{const x=JSON.parse(dl[k]);if(x&&x.o)L[x.b]=x}catch(e){}}let g=0;while(L[st.rev||0]&&g++<60){const x=L[st.rev||0];st=japply(st,x.o);st.rev=x.r}}
  return st}
-function turnPush(){if(!S||!S.online||S.screen!=='game')return;const q=S.players[S.cur];if(!q||!q.uid||q.uid===UID)return;const key=S.id+'|'+(S.logN||0)+'|'+S.cur;if(ui.turnPushKey===key)return;ui.turnPushKey=key;
+function turnPush(){if(!S||!S.online||S.screen!=='game')return;const q=S.players[S.cur];if(!q||!q.uid||q.uid===UID)return;{const lg=S.log&&S.log[S.log.length-1];if(!lg||lg.uid!==UID)return}const key=S.id+'|'+(S.logN||0)+'|'+S.cur;if(ui.turnPushKey===key)return;ui.turnPushKey=key;
  setTimeout(()=>{const cu=S&&S.online&&S.players[S.cur];if(!cu||cu.uid!==q.uid)return;if(isOnlineUid(q.uid))return;const me=(S.players.find(x=>x.uid===UID)||{}).name||'';pushNotify(q.uid,me,'turn',S.online.code)},1500)}
 /* Emoji-Reaktionen */
 const RX_E=['👋','✌️','😂','🔥','😱','😭','👏','😎','🍀','💀','🥳','😤','🤯','🙏','🤞','😴'];const RX_L={'👋':'Hallo','✌️':'Tschüss'};
@@ -2061,7 +2061,8 @@ function friendsHTML(seats){const mine=new Set(myUids().concat(UID?[UID]:[])),my
  return h+'<div class="gfoot">Tippe auf einen Namen, um eine Einladung aufs Handy zu schicken. Mit dem Stern hältst du Favoriten oben, nach links wischen löscht.</div></div>'}
 async function sendInvite(k){const f=frLoad()[k],d=MP&&MP.lobby;if(!f||!d)return;{const st=ui.invSent&&ui.invSent[k];if(st&&Date.now()-st<15000){toast('In '+Math.ceil((15000-(Date.now()-st))/1000)+' s kannst du nochmal einladen');return}}if(!RDB||!UID){toast('Keine Verbindung zum Server');return}
  const me=((d.seats||{})[UID]||{}).name||setup.myName||'Jemand';ui.invSent=ui.invSent||{};ui.invSent[k]=Date.now();render();let ok=0;
- let pr=[];for(const u of f.uids){try{await RDB.ref('inv/'+u+'/'+UID).set({name:String(me).slice(0,20),code:d.code,t:Date.now()});ok++;pr.push(pushNotify(u,me))}catch(e){}}
+ let pr=[];for(const u of f.uids){try{await RDB.ref('inv/'+u+'/'+UID).set({name:String(me).slice(0,20),code:d.code,t:Date.now()});ok++}catch(e){}}
+ pr.push((async()=>{let last='no uid';for(const u of f.uids){last=await pushNotify(u,me);if(last==='ok')return'ok'}return last})());
  Promise.all(pr).then(rs=>{if(rs.length&&!rs.includes('ok'))infoSheet('Keine Mitteilung gesendet','Die Einladung erscheint bei '+f.name+', sobald die App offen ist. Eine Push-Mitteilung ging nicht raus: '+pushErrText(rs[0]))});
  if(ok)toast(f.name+' wurde eingeladen');else{delete ui.invSent[k];render();infoSheet('Einladung nicht möglich','Die Einladung konnte nicht gesendet werden. Schick stattdessen den Link über WhatsApp.')}
  setTimeout(()=>{if(view==='lobby')render()},15200)}
