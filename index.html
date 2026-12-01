@@ -2044,11 +2044,15 @@ function inviteLink(code){return appBase()+'?join='+code}
 function inviteText(code){return'Spiel mit mir Kniffel Royale! 🎲 Tippe hier, um direkt in meine Lobby zu kommen: '+inviteLink(code)}
 function frLoad(){try{return JSON.parse(localStorage.getItem('kx-friends'))||{}}catch(e){return{}}}
 function frSave(f){try{localStorage.setItem('kx-friends',JSON.stringify(f))}catch(e){}cloudQueue()}
-function frRecord(seats){if(!seats||!UID)return;const f=frLoad();let ch=false;
- const mine=myUids();for(const u in seats){const s=seats[u];if(!s||u===UID||mine.includes(u)||!s.name)continue;const nm=String(s.name).trim(),k=nm.toLowerCase();if(!k)continue;const e=f[k]||(f[k]={name:nm,uids:[],fav:false,last:0});
-  if(e.uids[0]!==u){e.uids=[u].concat(e.uids.filter(x=>x!==u)).slice(0,3);ch=true}if(Date.now()-e.last>300000){e.last=Date.now();e.name=nm;ch=true}}
+function frDedupe(f){let ch=false,again=true;while(again){again=false;const ks=Object.keys(f);outer:for(let i=0;i<ks.length;i++)for(let j=i+1;j<ks.length;j++){const a=f[ks[i]],b=f[ks[j]];if(a&&b&&(a.uids||[]).some(u=>(b.uids||[]).includes(u))){const keepB=(b.last||0)>(a.last||0),nw=keepB?b:a,old=keepB?a:b;nw.fav=!!(a.fav||b.fav);nw.uids=[...new Set((nw.uids||[]).concat(old.uids||[]))].slice(0,5);nw.last=Math.max(a.last||0,b.last||0);delete f[keepB?ks[i]:ks[j]];ch=again=true;break outer}}}return ch}
+function frRecord(seats){if(!seats||!UID)return;const f=frLoad();let ch=frDedupe(f);
+ const mine=myUids();for(const u in seats){const s=seats[u];if(!s||u===UID||mine.includes(u)||!s.name)continue;const nm=String(s.name).trim(),k=nm.toLowerCase();if(!k)continue;
+  const ok=Object.keys(f).find(x=>(f[x].uids||[]).includes(u));
+  if(ok&&ok!==k){const o=f[ok];delete f[ok];if(f[k]){const e=f[k];e.fav=e.fav||o.fav;e.uids=[...new Set([u].concat(e.uids||[],o.uids||[]))].slice(0,5);e.last=Math.max(e.last||0,o.last||0)}else f[k]=Object.assign(o,{name:nm});ch=true}
+  const e=f[k]||(f[k]={name:nm,uids:[],fav:false,last:0});
+  if(e.uids[0]!==u){e.uids=[u].concat(e.uids.filter(x=>x!==u)).slice(0,5);ch=true}if(e.name!==nm){e.name=nm;ch=true}if(Date.now()-e.last>300000){e.last=Date.now();ch=true}}
  if(ch)frSave(f)}
-function frList(){return Object.entries(frLoad()).map(([k,v])=>Object.assign({k},v)).sort((a,b)=>(b.fav-a.fav)||(b.last-a.last))}
+function frList(){const f=frLoad();if(frDedupe(f))frSave(f);return Object.entries(f).map(([k,v])=>Object.assign({k},v)).sort((a,b)=>(b.fav-a.fav)||(b.last-a.last))}
 function friendsHTML(seats){const mine=new Set(myUids().concat(UID?[UID]:[])),mySeat=(seats.find(x=>x[0]===UID)||[])[1]||{},myK=String(mySeat.name||setup.myName||'').trim().toLowerCase(),fl=frList().filter(f=>f.k!==myK&&!(f.uids||[]).some(u=>mine.has(u))),here=new Set(seats.map(x=>x[0]));
  let h='<div class="block"><div class="gtitle">Mitspieler einladen</div>';
  if(!fl.length)return h+'<div class="group"><div class="cell cs">Hier erscheinen alle, mit denen du schon online gespielt hast.</div></div></div>';
