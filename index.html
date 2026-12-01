@@ -939,6 +939,7 @@ function commit(id,raw,ctx){ctx=ctx||{};const t=S.turn,p=S.players[S.cur],ev=evO
  const b=baseFinal(p,t,r,rolls,target);if(!dig&&!ctx.dice&&ev&&ev.hattrick&&r>0&&!['hw','kn','ke'].includes(target)&&!(CAT[target].face)&&(ctx.kb||ctx.ke)){b.f+=100;b.parts.push('+100')}
  if(!need&&after==='slots'&&!ctx.reels)need='slots';
  if(!need&&after==='don'&&ctx.don==null&&b.f>0)need='don';
+ if((after==='thief'||after==='gift')&&ctx.target==null&&S.players.length===2)ctx.target=1-S.cur;
  if(!need&&after==='thief'&&ctx.target==null&&b.f>0)need='thief';
  if(!need&&after==='gift'&&ctx.target==null&&b.f>0)need='gift';
  if(need){if(ev&&ev.after&&!ev.vis&&!t.shown){t.shown=true;ui.flip=true;setTimeout(()=>ui.flip=false,850);sfx.flip();save();render()}ui.modal={type:'need',need,id,raw,ctx,val:'',amount:b.f};renderModal();return}
