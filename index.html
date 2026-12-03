@@ -838,7 +838,7 @@ function drawEvent(forced){const t=S.turn,p=S.players[S.cur];const __ps=S.potOn?
   if(!best){t.voidMult=4;t.note='Du hast noch keine Punkte – die Karte verfällt. Dafür zählt dein Wurf diesen Zug ×4.'}
   else if(ev.now==='backlash'){const o=best.final;best.final=Math.max(0,o-30);addTag(best,'−30');t.note='„'+bc.name+'“: '+o+' → '+best.final+'. Jetzt normal würfeln.'}
   else{const o=best.final;best.final=Math.floor(o/2);addTag(best,'½');t.note='„'+bc.name+'“: '+o+' → '+best.final+'. Jetzt normal würfeln.'}}
- if(ev.pick){if(ev.pick==='gamble'||ev.pick==='duel'||ev.pick==='bet'||ev.pick==='rcount')t.pending=ev.pick;else if(ev.pick==='sac1'){if(pickOptions('sac2').length&&pickOptions('sac1').length)t.pending='sac1';else{t.voidMult=4;t.note=PICK.sac1.fz+' Dafür zählt dein Wurf diesen Zug ×4.'}}else if(pickOptions(ev.pick).length)t.pending=ev.pick;else{t.voidMult=4;t.note=PICK[ev.pick].fz+' Dafür zählt dein Wurf diesen Zug ×4.'}}
+ if(ev.pick){if(ev.pick==='gamble'||ev.pick==='duel'||ev.pick==='bet'||ev.pick==='rcount'){t.pending=ev.pick;if(ev.pick==='duel'&&S.online)t.duel={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),cont:S.players.map((_,i)=>i),round:1,last:{},phase:'roll'}}else if(ev.pick==='sac1'){if(pickOptions('sac2').length&&pickOptions('sac1').length)t.pending='sac1';else{t.voidMult=4;t.note=PICK.sac1.fz+' Dafür zählt dein Wurf diesen Zug ×4.'}}else if(pickOptions(ev.pick).length)t.pending=ev.pick;else{t.voidMult=4;t.note=PICK[ev.pick].fz+' Dafür zählt dein Wurf diesen Zug ×4.'}}
  if(!forced){const xs=drawExtras(p,__W);if(xs.length)t.xtra=xs}
  if(__ps&&ev.now!=='topf'&&ev.now!=='bomb')potCharge(__ps,false);
  if(__hs)trackHarm(__hs,S.cur);
@@ -848,8 +848,35 @@ function drawEvent(forced){const t=S.turn,p=S.players[S.cur];const __ps=S.potOn?
 function pickKey(){return S?S.id+'|'+(S.logN||0)+'|'+S.cur+'|'+(S.turn&&S.turn.pending):''}
 function pickHideNow(){if(ui.modal&&ui.modal.type==='pick')ui.pickHide=pickKey()}
 function openPendingAuto(){if(ui.pickHide&&ui.pickHide===pickKey())return;openPending()}
-function openPending(){const t=S.turn;if(!t.pending)return;ui.modal=t.pending==='rcount'?{type:'rcount',phase:'ready'}:t.pending==='bet'?{type:'bet'}:t.pending==='duel'?{type:'duel',vals:{},last:{},cont:S.players.map((_,i)=>i),round:1,phase:'ready'}:t.pending==='gamble'?{type:'gamble',phase:'ready'}:{type:'pick',kind:t.pending,sel:t.pending==='sac2'?[]:null};renderModal()}
+function openPending(){const t=S.turn;if(!t.pending)return;if(t.pending==='duel'&&S.online&&t.duel){ui.modal={type:'duel',online:true,snap:t.duel};renderModal();duelTick();return}ui.modal=t.pending==='rcount'?{type:'rcount',phase:'ready'}:t.pending==='bet'?{type:'bet'}:t.pending==='duel'?{type:'duel',vals:{},last:{},cont:S.players.map((_,i)=>i),round:1,phase:'ready'}:t.pending==='gamble'?{type:'gamble',phase:'ready'}:{type:'pick',kind:t.pending,sel:t.pending==='sac2'?[]:null};renderModal()}
 function duelEval(m){return _duelEval(m)}
+function duelActor(){if(!S||!S.online)return false;const q=S.players[S.cur];return !!q&&(q.uid===UID||(q.bot&&S.online.host===UID))}
+function duelR(D){const x=((ui.duelData||{})[D.id]||{})[D.round]||{};const o={};for(const k in x)o[+k]=+x[k];return o}
+function duelWrite(D,i,v){if(!RDB||!MP)return;ui.duelData=ui.duelData||{};((ui.duelData[D.id]=ui.duelData[D.id]||{})[D.round]=ui.duelData[D.id][D.round]||{})[i]=v;RDB.ref('mp/'+MP.code+'/duel/'+D.id+'/'+D.round+'/'+i).set(v).catch(()=>toast('Wurf konnte nicht gesendet werden'))}
+function duelSync(d){ui.duelData=(d&&d.duel)||{};if(ui.modal&&ui.modal.type==='duel'&&ui.modal.online)renderModal();duelTick();
+ const t=S&&S.turn;if(S&&S.online&&S.screen==='game'&&t&&t.pending==='duel'&&t.duel&&!ui.modal&&ui.duelClosed!==t.duel.id+'|'+t.duel.round&&!duelActor()){ui.modal={type:'duel',online:true,snap:t.duel};renderModal()}}
+function duelTick(){const t=S&&S.turn;if(!S||!S.online||!t||t.pending!=='duel'||!t.duel||!duelActor())return;const D=t.duel,R=duelR(D);
+ D.cont.forEach(i=>{const q=S.players[i];if(R[i]==null&&q&&(q.bot||(q.uid&&!isOnlineUid(q.uid)))){const v=r6();R[i]=v;duelWrite(D,i,v)}});
+ if(!D.cont.every(i=>R[i]!=null)||ui.duelEvalT)return;const rd=D.round,id=D.id;
+ ui.duelEvalT=setTimeout(()=>{ui.duelEvalT=null;const t2=S&&S.turn;if(!t2||!t2.duel||t2.duel.id!==id||t2.duel.round!==rd||t2.pending!=='duel')return;const D2=t2.duel,V=duelR(D2);if(!D2.cont.every(i=>V[i]!=null))return;
+  const mx=Math.max(...D2.cont.map(i=>V[i])),top=D2.cont.filter(i=>V[i]===mx);D2.last=Object.assign({},D2.last,V);
+  if(top.length===1){D2.winner=top[0];D2.phase='done';S.players.forEach((q,i)=>{q.ua=(q.ua||0)+(i===D2.winner?30:-10)});t2.pending=null;t2.note=esc(S.players[D2.winner].name)+' gewinnt das Duell (+30 aufs Bonus-Konto), alle anderen −10. Jetzt normal würfeln.'}
+  else{D2.cont=top;D2.round++;D2.tie=true}
+  if(ui.modal&&ui.modal.type==='duel')ui.modal.snap=D2;save();render();renderModal()},1400)}
+function duelOnlineHTML(m){const t=S.turn,ev=EV.duel;const D=(t&&t.duel&&(!m.snap||t.duel.id===m.snap.id))?t.duel:m.snap;if(!D)return'<div class="grab"></div><h2>Duell</h2><button class="btn" data-a="dclose">Schließen</button>';m.snap=D;
+ const R=duelR(D),done=D.phase==='done',mi=S.players.findIndex(q=>q.uid===UID);ui.duelSeen=ui.duelSeen||{};let pend=false;
+ let h='<div class="grab"></div><div class="reveal">'+glyph(ev)+'<h2>'+ev.title+(D.round>1&&!done?' · Stechen':'')+'</h2><p class="muted">'+ev.text+'</p></div>';
+ if(D.tie&&!done&&D.round>1)h+='<div class="calc" style="color:var(--orange)">Gleichstand! '+D.cont.map(i=>esc(S.players[i].name)).join(' und ')+' würfeln noch mal.</div>';
+ h+='<div class="pick" style="max-height:none">';
+ S.players.forEach((q,i)=>{const inC=D.cont.includes(i)&&!done,has=inC&&R[i]!=null,k=D.id+'|'+D.round+'|'+i;if(has&&!ui.duelSeen[k]){ui.duelSeen[k]=Date.now();pend=true}
+  const spin=has&&Date.now()-ui.duelSeen[k]<1000;if(spin)pend=true;const v=inC?R[i]:D.last[i];
+  const face=spin?'<div class="mini spin">'+pips(r6())+'</div>':(v!=null?'<div class="mini">'+pips(v)+'</div>':'<div class="mini blank"></div>');
+  let right='';if(done)right='<span class="tag '+(i===D.winner?'':'neg')+'">'+(i===D.winner?'+30':'−10')+'</span>';else if(inC&&R[i]==null)right='<span class="cs">'+(i===mi?'du bist dran':'würfelt …')+'</span>';
+  h+='<div class="cell" style="'+(!inC&&!done&&D.round>1?'opacity:.4':'')+'">'+face+'<div class="grow ct">'+esc(q.name)+'</div>'+right+'</div>'});
+ h+='</div>';if(pend){clearTimeout(ui.duelRT);ui.duelRT=setTimeout(()=>{if(ui.modal===m)renderModal()},1050)}
+ if(done)return h+'<button class="btn" data-a="dclose">Weiter</button>';
+ if(mi>=0&&D.cont.includes(mi)&&R[mi]==null){if(isDig())return h+'<button class="btn" data-a="dme">Deinen Würfel werfen</button>';return h+'<div class="calc">Wirf einen Würfel und tippe dein Ergebnis an.</div><div class="quick nums">'+[1,2,3,4,5,6].map(n=>'<button data-a="dmev" data-v="'+n+'">'+n+'</button>').join('')+'</div>'}
+ return h+'<div class="gfoot" style="text-align:center;padding:0 0 10px">Warte auf die anderen …</div><button class="btn gray" data-a="dclose">Ausblenden</button>'}
 function _duelEval(m){const t=S.turn,mx=Math.max(...m.cont.map(i=>m.vals[i]));const top=m.cont.filter(i=>m.vals[i]===mx);m.last=Object.assign({},m.last,m.vals);
  if(top.length===1){m.winner=top[0];m.phase='done';S.players.forEach((q,i)=>{q.ua=(q.ua||0)+(i===m.winner?30:-10)});t.pending=null;t.note=esc(S.players[m.winner].name)+' gewinnt das Duell (+30 aufs Bonus-Konto), alle anderen −10. Jetzt normal würfeln.';save()}
  else{m.cont=top;m.vals={};m.round++;m.phase='tie'}}
@@ -882,7 +909,7 @@ function _applyPick(kind,key){const t=S.turn,me=S.players[S.cur];if(kind==='reve
 
 /* ---------- Verdeckte Effekte ---------- */
 const SLOT_SYM=['+25','×2','×3'];
-const FREE_ACT=new Set(['pickcol','setcol','cardinfo','viewp','board','menu','close','home','ddtoggle','askdel','del','new','open','mpnew','mpjoinview','mpcreate','mpjoin','mpstart','mpleave','mpcopy','cards','sound','undo','mprematch','fold','botresetview','botreset','potlog','pnsave','musictog','digtog','profile','authview','authmode','authgo','authreset','authprov','logout','logoutok','acctdel','acctdelok','resetask','resetok','reauthgo','rxopen','rxsend','chatopen','chatsend','rxtog','askleave','leave','mpwa','mpshare','frfav','frinv','frdel','intro','stats','pushtog','pushtest']);
+const FREE_ACT=new Set(['pickcol','setcol','cardinfo','viewp','board','menu','close','home','ddtoggle','askdel','del','new','open','mpnew','mpjoinview','mpcreate','mpjoin','mpstart','mpleave','mpcopy','cards','sound','undo','mprematch','fold','botresetview','botreset','potlog','pnsave','musictog','digtog','profile','authview','authmode','authgo','authreset','authprov','logout','logoutok','acctdel','acctdelok','resetask','resetok','reauthgo','rxopen','rxsend','chatopen','chatsend','dme','dmev','dclose','rxtog','askleave','leave','mpwa','mpshare','frfav','frinv','frdel','intro','stats','pushtog','pushtest']);
 function spinSlots(m){if(m.spinning)return;m.spinning=true;const btn=document.getElementById('spinbtn');if(btn){btn.disabled=true;btn.textContent='Die Walzen drehen sich …'}
  const reels=[0,1,2].map(()=>rnd(SLOT_SYM));let v=m.amount;const steps=['Start: '+v];
  reels.forEach((res,i)=>{const strip=document.getElementById('strip'+i),win=document.getElementById('reel'+i);if(!strip||!win)return;const H=win.clientHeight;const n=26+i*10;let html='<div>'+strip.textContent+'</div>';for(let k=1;k<n;k++)html+='<div>'+SLOT_SYM[(k+i)%3]+'</div>';html+='<div>'+res+'</div>';strip.style.transition='none';strip.style.transform='translateY(0)';strip.innerHTML=html;void strip.offsetHeight;
@@ -1025,7 +1052,7 @@ function mpLeave(){if(MP&&MP.unsub){try{MP.unsub()}catch(e){}}MP=null}
 function mpSubscribe(code){mpLeave();const ref=DB.doc('mp/'+code);const m={code,ref,busy:false,dirty:false,tm:null,lobby:null,warned:false};MP=m;
  m.unsub=ref.onSnapshot(snap=>{if(MP!==m)return;
   if(!snap.exists){m.lobby=null;if(!S&&view==='lobby'&&!snap.metadata.fromCache){toast('Dieses Spiel gibt es nicht mehr');view='home';mpLeave();render()}return}
-  const d=snap.data();m.lobby=d;{const dg=JSON.stringify(d&&d.dig||{});if(m.digS!=null&&m.digS!==dg&&S){m.digS=dg;setTimeout(()=>{if(MP===m&&S){render();if(ui.modal&&ui.modal.type==='menu')renderModal()}},0)}m.digS=dg}rxCheck(d);chatCheck(d);if(d&&d.status&&d.status!=='lobby')frRecord(d.seats);
+  const d=snap.data();m.lobby=d;{const dg=JSON.stringify(d&&d.dig||{});if(m.digS!=null&&m.digS!==dg&&S){m.digS=dg;setTimeout(()=>{if(MP===m&&S){render();if(ui.modal&&ui.modal.type==='menu')renderModal()}},0)}m.digS=dg}rxCheck(d);chatCheck(d);setTimeout(()=>duelSync(d),30);if(d&&d.status&&d.status!=='lobby')frRecord(d.seats);
   presUpdate(d);
   if(d.next&&d.next!==m.code){const nc=d.next;if(d.nextWhy==='del'){const oid='mp-'+m.code;delete GAMES[oid];persistLocal();remoteDelete(oid);toast('Der Gastgeber hat das Spiel gelöscht – zurück in der Lobby');ui.modal=null;renderModal();view='lobby'}else toast('Revanche gestartet!');ui.seenReveal=0;ui.seenFx=0;S=null;mpSubscribe(nc);return}
   if(d.status==='lobby'){if(!S){view='lobby';render()}return}
@@ -1308,6 +1335,7 @@ function modalHTML(){const m=ui.modal;
  if(m.type==='menu')return'<div class="grab"></div><h2>Menü</h2><p class="muted">Das Spiel wird automatisch gespeichert und kann jederzeit aus der Übersicht fortgesetzt werden.</p><div class="btnrow" style="flex-direction:column"><button class="btn gray" data-a="close">Weiterspielen</button><button class="btn gray" data-a="cards">Ereigniskarten ansehen</button><button class="btn gray" data-a="sound">'+(SND.on?'Soundeffekte: an':'Soundeffekte: aus')+'</button><button class="btn gray" data-a="musictog">'+(MUS.on?'Musik: an':'Musik: aus')+'</button>'+(S.online&&S.screen!=='end'&&S.players.some(q=>q.uid===UID)?'<button class="btn gray" data-a="digtog">'+(isDig(S.players.findIndex(q=>q.uid===UID))?'Digital würfeln: an':'Digital würfeln: aus')+'</button>':'')+'<button class="btn gray" data-a="home">Zur Übersicht</button>'+(S.online&&S.screen!=='end'&&S.online.host!==UID?'<button class="btn red" data-a="askdel" data-id="'+S.id+'">Spiel verlassen</button>':'<button class="btn red" data-a="askdel" data-id="'+S.id+'">Spiel löschen</button>'+(S.online&&S.screen!=='end'&&S.players.length>1?'<button class="btn gray" data-a="askleave" data-id="'+S.id+'" style="color:var(--red,#ff453a)">Nur selbst verlassen</button>':''))+'</div>';
  if(m.type==='del'){const g=GAMES[m.id];let nm='';try{nm=JSON.parse(g.json).players.map(p=>p.name).join(', ')}catch(e){}const hl=!m.leave&&hostLive(m.id),ml=m.leave||memberLive(m.id);if(ml)return'<div class="grab"></div><h2>Spiel verlassen?</h2><p class="muted">Deine Punkte und Kategorien werden entfernt, als hättest du nie mitgespielt. Die anderen spielen ohne dich weiter.'+(m.leave?' Der Gastgeber-Platz geht an einen Mitspieler.':'')+'</p><div class="btnrow"><button class="btn gray" data-a="close">Abbrechen</button><button class="btn red" data-a="leave" data-id="'+m.id+'">Verlassen</button></div>';return'<div class="grab"></div><h2>Spiel löschen?</h2><p class="muted">'+esc(nm)+(hl?' – das Spiel wird für alle Mitspieler beendet. Ihr landet zusammen in der Lobby und könnt direkt ein neues Spiel starten.':' – das Spiel wird endgültig gelöscht.')+'</p><div class="btnrow"><button class="btn gray" data-a="close">Abbrechen</button><button class="btn red" data-a="del" data-id="'+m.id+'">Löschen</button></div>'}
  if(m.type==='bet'){const ev=EV.bet;return'<div class="grab"></div><div class="reveal">'+glyph(ev)+'<h2>Wetteinsatz</h2><p class="muted">Wie viel setzt du? Danach bekommst du 3 zufällige offene Kategorien. Schaffst du eine davon, gibt es dort deine Punkte plus den Einsatz. Schaffst du keine, steht der Einsatz als Minus in einer der drei – du wählst, in welcher.</p></div><div class="quick stakes">'+[50,60,70,80,90,100].map(v=>'<button data-a="betv" data-v="'+v+'">'+v+'</button>').join('')+'</div>'}
+ if(m.type==='duel'&&m.online)return duelOnlineHTML(m);
  if(m.type==='duel'){const ev=EV.duel,dig=isDig();let h='<div class="grab"></div><div class="reveal">'+glyph(ev)+'<h2>'+ev.title+(m.round>1&&m.phase!=='done'?' · Stechen':'')+'</h2><p class="muted">'+ev.text+'</p></div>';
   if(m.phase==='tie')h+='<div class="calc" style="color:var(--orange)">Gleichstand! '+m.cont.map(i=>esc(S.players[i].name)).join(' und ')+' würfeln noch mal.</div>';
   h+='<div class="pick" style="max-height:none">';
@@ -1528,7 +1556,8 @@ document.addEventListener('click',e=>{ui.lastAct=Date.now();if(e.target.dataset&
   case'dthrow':{m.phase='spin';renderModal();const mm=m;setTimeout(()=>{if(ui.modal!==mm)return;mm.cont.forEach(i=>mm.vals[i]=r6());duelEval(mm);renderModal();render()},1100);break}
   case'dval':m.vals[+b.dataset.pi]=+b.dataset.v;renderModal();break;
   case'deval':duelEval(m);renderModal();render();break;
-  case'dclose':ui.modal=null;renderModal();render();break;
+  case'dclose':{const t=S&&S.turn;if(m&&m.online&&t&&t.duel)ui.duelClosed=t.duel.id+'|'+t.duel.round;ui.modal=null;renderModal();render();break}
+   case'dme':case'dmev':{const t=S.turn,D=t&&t.duel,mi=S.players.findIndex(q=>q.uid===UID);if(!D||t.pending!=='duel'||!D.cont.includes(mi)||duelR(D)[mi]!=null)break;duelWrite(D,mi,a==='dme'?r6():+b.dataset.v);renderModal();duelTick();break}
   case'pok':applyPick(m.kind,m.sel);break;
   case'startv':{const t=S.turn;t.dice[0]=+b.dataset.v;t.held[0]=true;t.fixed=0;t.startPick=false;save();render();break}
   case'roll':roll();break;
