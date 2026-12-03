@@ -874,7 +874,7 @@ function _applyPick(kind,key){const t=S.turn,me=S.players[S.cur];if(kind==='reve
  else if(kind==='giftua'){const q=S.players[+a];q.ua=(q.ua||0)+15;t.note=esc(q.name)+' bekommt 15 Punkte aufs Bonus-Konto. Dein Wurf zählt diese Runde ×4 – jetzt würfeln.'}
  if(kind==='double'){const keep=cid,drop=(t.dbl||[]).find(x=>x!==keep);if(drop)me.got=(me.got||[]).filter(x=>x!==drop);t.pending=null;t.dbl=null;ui.modal=null;renderModal();t.ev=null;t.drawn=false;t.note='';drawEvent(keep);return}
  if(kind==='gratis'){t.pending=null;ui.modal=null;renderModal();if(a==='n'){t.note='Du würfelst selbst – dein Wurf zählt diesen Zug ×2.';save();render();return}t.noMult=true;const v=CAT[cid]?catMax(cid):0;commit(cid,Math.floor(v/2),{gratis:true});return}
- if(kind==='heal'){me.sc[cid]={raw:40,final:40,tag:'+40',prot:me.sc[cid].prot};t.note='„'+c.name+'“ bekommt 40 Punkte. Jetzt normal würfeln.'}
+ if(kind==='heal'){me.sc[cid]={raw:40,final:40,tag:'+40',prot:me.sc[cid].prot};if(cid==='kn'||cid==='ke')me.sc[cid].gratis=true;t.note='„'+c.name+'“ bekommt 40 Punkte. Jetzt normal würfeln.'}
  if(kind==='selfstrike'||kind==='sac1'){const old=me.sc[cid];me.sc[cid]={raw:0,final:0,tag:'✕'};t.note='Bei dir gestrichen: „'+c.name+'“'+(old?' ('+old.final+')':'')+'.'+(kind==='selfstrike'?' Jetzt normal würfeln.':'')}
  if(kind==='sac1'){t.pending='sac2';save();render();openPending();return}
  if(kind==='shield'){me.sc[cid].prot=true;t.note='„'+c.name+'“ ist jetzt geschützt. Jetzt normal würfeln.'}
